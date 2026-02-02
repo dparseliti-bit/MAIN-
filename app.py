@@ -1,8 +1,10 @@
 import os
 import json
 import base64
+import zipfile
+import io
 import requests
-from flask import Flask, render_template, request, jsonify
+from flask import Flask, render_template, request, jsonify, send_file
 from flask_cors import CORS
 from werkzeug.utils import secure_filename
 from dotenv import load_dotenv
@@ -412,6 +414,42 @@ def delete_restaurant(restaurant_id):
     db.session.delete(restaurant)
     db.session.commit()
     return jsonify({'message': 'Restaurant deleted successfully'})
+
+
+@app.route('/download')
+def download_app():
+    """Download the application as a zip file"""
+    memory_file = io.BytesIO()
+
+    # Files to include in the zip
+    files_to_include = [
+        'app.py',
+        'models.py',
+        'requirements.txt',
+        '.env.example',
+        'README.md',
+        'templates/index.html',
+        'static/css/style.css',
+        'static/js/app.js',
+    ]
+
+    with zipfile.ZipFile(memory_file, 'w', zipfile.ZIP_DEFLATED) as zf:
+        for file_path in files_to_include:
+            full_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), file_path)
+            if os.path.exists(full_path):
+                zf.write(full_path, f'wine-list-analyzer/{file_path}')
+
+        # Add empty uploads directory with .gitkeep
+        zf.writestr('wine-list-analyzer/uploads/.gitkeep', '')
+
+    memory_file.seek(0)
+
+    return send_file(
+        memory_file,
+        mimetype='application/zip',
+        as_attachment=True,
+        download_name='wine-list-analyzer.zip'
+    )
 
 
 if __name__ == '__main__':
